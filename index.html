@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiGi Photo Editor</title>
+  <style>
+    :root {
+      --bg-color: #f0f4f8;
+      --card-bg: #ffffff;
+      --text-color: #1e293b;
+      --subtext-color: #64748b;
+      --border-color: #cbd5e1;
+      --primary-blue: #00a8ff;
+      --primary-green: #00cc66;
+      --accent-red: #ff4757;
+      --input-bg: #f8fafc;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+    }
+
+    body.dark-mode {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f1f5f9;
+      --subtext-color: #94a3b8;
+      --border-color: #334155;
+      --input-bg: #0f172a;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      padding: 20px 15px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+      background-color: var(--card-bg);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      border-top: 5px solid var(--primary-blue);
+      transition: background-color 0.3s ease;
+    }
+
+    /* Small Top-Right Day/Night Toggle */
+    .theme-toggle {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color);
+      background-color: var(--input-bg);
+      color: var(--text-color);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.25s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.08);
+      border-color: var(--primary-blue);
+    }
+
+    /* Header & Round Logo without white border/background */
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 22px;
+      padding-top: 6px;
+    }
+
+    .logo-wrapper {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      background: transparent;
+      box-shadow: 0 4px 12px rgba(0, 168, 255, 0.25);
+    }
+
+    .logo-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+      transform: scale(1.06); /* Hides any outer white edge if present in source image */
+    }
+
+    .header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--primary-blue), var(--primary-green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      font-size: 0.85rem;
+      color: var(--subtext-color);
+      margin-top: 3px;
+    }
+
+    /* Upload Box */
+    .upload-area {
+      border: 2px dashed var(--primary-blue);
+      border-radius: 14px;
+      padding: 26px 16px;
+      text-align: center;
+      background-color: var(--input-bg);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-bottom: 20px;
+    }
+
+    .upload-area:hover {
+      border-color: var(--primary-green);
+      background-color: rgba(0, 168, 255, 0.05);
+    }
+
+    .upload-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .upload-area span {
+      font-weight: 600;
+      color: var(--primary-blue);
+    }
+
+    .upload-area small {
+      display: block;
+      color: var(--subtext-color);
+      margin-top: 4px;
+      font-size: 0.8rem;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Controls Grid */
+    .controls {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--subtext-color);
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background-color: var(--input-bg);
+      color: var(--text-color);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--primary-blue);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--primary-blue);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Range Slider */
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary-green);
+      cursor: pointer;
+    }
+
+    /* Stats Badges */
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background-color: var(--input-bg);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      font-size: 0.82rem;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .badge-orig {
+      background-color: rgba(0, 168, 255, 0.15);
+      color: var(--primary-blue);
+    }
+
+    .badge-new {
+      background-color: rgba(0, 204, 102, 0.15);
+      color: var(--primary-green);
+    }
+
+    /* Preview */
+    .preview-box {
+      text-align: center;
+      background-color: var(--input-bg);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .btn {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #ffffff;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-process {
+      background: linear-gradient(135deg, var(--primary-blue), #0077cc);
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, var(--primary-green), #00994d);
+    }
+
+    .btn-reset {
+      background-color: var(--accent-red);
+      grid-column: span 2;
+      padding: 9px;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 480px) {
+      .grid-3 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn-group {
+        grid-template-columns: 1fr;
+      }
+      .btn-reset {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Small Day/Night Icon at Top Right -->
+    <button class="theme-toggle" id="themeToggle" title="Switch Theme" aria-label="Toggle Day/Night Mode">
+      🌙
+    </button>
+
+    <!-- Header with Round Logo (No White Side Border) -->
+    <div class="header">
+      <div class="logo-wrapper">
+        <img src="https://i.imgur.com/GLqbAYC.png" alt="DiGi Logo" />
+      </div>
+      <h1>DiGi Photo Editor</h1>
+      <p>Resize, Compress & Convert Images Instantly</p>
+    </div>
+
+    <!-- Upload Area -->
+    <div class="upload-area" id="uploadArea">
+      <span class="upload-icon">🖼️</span>
+      <div><span>Click to Upload Image</span> or drag & drop</div>
+      <small>Supports JPG, PNG, WEBP</small>
+      <input type="file" id="imageInput" accept="image/*" />
+    </div>
+
+    <!-- Editor Controls -->
+    <div class="controls" id="controls">
+      <div class="stats-bar">
+        <span class="badge badge-orig" id="origStats">Original: -</span>
+        <span class="badge badge-new" id="newStats">Output: -</span>
+      </div>
+
+      <!-- Units & DPI -->
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="unitSelect">Unit</label>
+          <select id="unitSelect">
+            <option value="px" selected>Pixels (px)</option>
+            <option value="cm">Centimeters (cm)</option>
+            <option value="in">Inches (in)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="dpiInput">DPI (Resolution)</label>
+          <input type="number" id="dpiInput" value="300" min="72" max="1200" />
+        </div>
+      </div>
+
+      <!-- Width & Height -->
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="widthInput">Width</label>
+          <input type="number" id="widthInput" step="any" />
+        </div>
+        <div class="form-group">
+          <label for="heightInput">Height</label>
+          <input type="number" id="heightInput" step="any" />
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="aspectLock" checked />
+        Lock Aspect Ratio
+      </label>
+
+      <!-- Format & Target Size -->
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="formatSelect">Format</label>
+          <select id="formatSelect">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/png">PNG</option>
+            <option value="image/webp">WEBP</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="targetSizeInput">Target Size (Optional)</label>
+          <input type="number" id="targetSizeInput" placeholder="e.g. 50" min="1" />
+        </div>
+        <div class="form-group">
+          <label for="sizeUnitSelect">Size Unit</label>
+          <select id="sizeUnitSelect">
+            <option value="KB" selected>KB</option>
+            <option value="MB">MB</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quality Slider -->
+      <div class="form-group">
+        <div class="slider-header">
+          <label for="qualitySlider">Image Quality</label>
+          <span id="qualityValue" style="font-size: 0.85rem; font-weight: 600;">85%</span>
+        </div>
+        <input type="range" id="qualitySlider" min="10" max="100" value="85" />
+      </div>
+
+      <!-- Preview -->
+      <div class="preview-box">
+        <img id="previewImg" alt="Processed Preview" />
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="btn-group">
+        <button class="btn btn-process" id="processBtn">Apply Changes</button>
+        <button class="btn btn-download" id="downloadBtn">Download Image</button>
+        <button class="btn btn-reset" id="resetBtn">Upload Another Image</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Theme Toggle Logic
+    const themeToggle = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('digi_photo_theme');
+    if (savedTheme === 'dark') {
+      document.body.classList.add('dark-mode');
+      themeToggle.textContent = '☀️';
+    }
+
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      themeToggle.textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('digi_photo_theme', isDark ? 'dark' : 'light');
+    });
+
+    // Elements
+    const uploadArea = document.getElementById('uploadArea');
+    const imageInput = document.getElementById('imageInput');
+    const controls = document.getElementById('controls');
+    const origStats = document.getElementById('origStats');
+    const newStats = document.getElementById('newStats');
+    const unitSelect = document.getElementById('unitSelect');
+    const dpiInput = document.getElementById('dpiInput');
+    const widthInput = document.getElementById('widthInput');
+    const heightInput = document.getElementById('heightInput');
+    const aspectLock = document.getElementById('aspectLock');
+    const formatSelect = document.getElementById('formatSelect');
+    const targetSizeInput = document.getElementById('targetSizeInput');
+    const sizeUnitSelect = document.getElementById('sizeUnitSelect');
+    const qualitySlider = document.getElementById('qualitySlider');
+    const qualityValue = document.getElementById('qualityValue');
+    const previewImg = document.getElementById('previewImg');
+    const processBtn = document.getElementById('processBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let originalImage = new Image();
+    let originalRatio = 1;
+    let currentUnit = 'px';
+    let processedDataUrl = '';
+    let originalFileName = 'edited-image';
+
+    // Upload Handlers
+    uploadArea.addEventListener('click', () => imageInput.click());
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = '#00cc66';
+    });
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.style.borderColor = '#00a8ff';
+    });
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = '#00a8ff';
+      if (e.dataTransfer.files.length) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    imageInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) return;
+      originalFileName = file.name.replace(/\.[^/.]+$/, '');
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        originalImage = new Image();
+        originalImage.onload = () => {
+          originalRatio = originalImage.width / originalImage.height;
+          currentUnit = 'px';
+          unitSelect.value = 'px';
+          widthInput.value = originalImage.width;
+          heightInput.value = originalImage.height;
+          origStats.textContent = `Original: ${originalImage.width}×${originalImage.height}px (${formatBytes(file.size)})`;
+
+          uploadArea.style.display = 'none';
+          controls.style.display = 'flex';
+          processImage();
+        };
+        originalImage.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Unit Conversion
+    function toPixels(val, unit, dpi) {
+      if (unit === 'px') return Math.round(val);
+      if (unit === 'in') return Math.round(val * dpi);
+      if (unit === 'cm') return Math.round((val / 2.54) * dpi);
+      return Math.round(val);
+    }
+
+    function fromPixels(px, unit, dpi) {
+      if (unit === 'px') return Math.round(px);
+      if (unit === 'in') return +(px / dpi).toFixed(2);
+      if (unit === 'cm') return +((px / dpi) * 2.54).toFixed(2);
+      return px;
+    }
+
+    unitSelect.addEventListener('change', () => {
+      const dpi = parseFloat(dpiInput.value) || 300;
+      const pxW = toPixels(parseFloat(widthInput.value) || 0, currentUnit, dpi);
+      const pxH = toPixels(parseFloat(heightInput.value) || 0, currentUnit, dpi);
+      currentUnit = unitSelect.value;
+      widthInput.value = fromPixels(pxW, currentUnit, dpi);
+      heightInput.value = fromPixels(pxH, currentUnit, dpi);
+    });
+
+    widthInput.addEventListener('input', () => {
+      if (aspectLock.checked && widthInput.value) {
+        const w = parseFloat(widthInput.value);
+        const h = w / originalRatio;
+        heightInput.value = currentUnit === 'px' ? Math.round(h) : +h.toFixed(2);
+      }
+    });
+
+    heightInput.addEventListener('input', () => {
+      if (aspectLock.checked && heightInput.value) {
+        const h = parseFloat(heightInput.value);
+        const w = h * originalRatio;
+        widthInput.value = currentUnit === 'px' ? Math.round(w) : +w.toFixed(2);
+      }
+    });
+
+    qualitySlider.addEventListener('input', () => {
+      qualityValue.textContent = qualitySlider.value + '%';
+    });
+
+    // Image Processing & Compression
+    function processImage() {
+      const dpi = parseFloat(dpiInput.value) || 300;
+      const targetW = Math.max(1, toPixels(parseFloat(widthInput.value) || originalImage.width, currentUnit, dpi));
+      const targetH = Math.max(1, toPixels(parseFloat(heightInput.value) || originalImage.height, currentUnit, dpi));
+      const format = formatSelect.value;
+      let quality = parseInt(qualitySlider.value) / 100;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+
+      if (format === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+      }
+      ctx.drawImage(originalImage, 0, 0, targetW, targetH);
+
+      const targetSizeVal = parseFloat(targetSizeInput.value);
+      if (targetSizeVal && targetSizeVal > 0 && format !== 'image/png') {
+        const multiplier = sizeUnitSelect.value === 'MB' ? 1024 * 1024 : 1024;
+        const targetBytes = targetSizeVal * multiplier;
+
+        let minQ = 0.05;
+        let maxQ = 1.0;
+        let bestUrl = canvas.toDataURL(format, minQ);
+
+        for (let i = 0; i < 10; i++) {
+          const midQ = (minQ + maxQ) / 2;
+          const testUrl = canvas.toDataURL(format, midQ);
+          const byteLen = Math.round((testUrl.length - `data:${format};base64,`.length) * 0.75);
+          if (byteLen <= targetBytes) {
+            bestUrl = testUrl;
+            minQ = midQ;
+          } else {
+            maxQ = midQ;
+          }
+        }
+        processedDataUrl = bestUrl;
+      } else {
+        processedDataUrl = canvas.toDataURL(format, quality);
+      }
+
+      const finalBytes = Math.round((processedDataUrl.length - `data:${format};base64,`.length) * 0.75);
+      previewImg.src = processedDataUrl;
+      newStats.textContent = `Output: ${targetW}×${targetH}px (${formatBytes(finalBytes)})`;
+    }
+
+    processBtn.addEventListener('click', processImage);
+
+    downloadBtn.addEventListener('click', () => {
+      if (!processedDataUrl) return;
+      const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+      const ext = extMap[formatSelect.value] || 'jpg';
+      const link = document.createElement('a');
+      link.href = processedDataUrl;
+      link.download = `${originalFileName}-digi.${ext}`;
+      link.click();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      imageInput.value = '';
+      controls.style.display = 'none';
+      uploadArea.style.display = 'block';
+    });
+  </script>
+</body>
+</html>
